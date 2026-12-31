@@ -194,7 +194,14 @@ echo "-----------------------------------------------"
 echo "Building kernel using "$KERNEL_DEFCONFIG""
 echo "Generating configuration file..."
 echo "-----------------------------------------------"
-make ${MAKE_ARGS} -j$CORES $KERNEL_DEFCONFIG $MODEL.config $KSU $RECOVERY || abort
+if [[ "$MODEL" == "beyond2lte" && "$KSU_OPTION" == "y" ]]; then
+    make ${MAKE_ARGS} -j$CORES $KERNEL_DEFCONFIG || abort
+    make ${MAKE_ARGS} -j$CORES $MODEL.config || abort
+    make ${MAKE_ARGS} -j$CORES $KSU || abort
+    make ${MAKE_ARGS} -j$CORES beyond2lte-susfs.config || abort
+else
+    make ${MAKE_ARGS} -j$CORES $KERNEL_DEFCONFIG $MODEL.config $KSU $RECOVERY || abort
+fi
 
 echo "Building kernel..."
 echo "-----------------------------------------------"
