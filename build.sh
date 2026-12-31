@@ -59,6 +59,10 @@ while [[ $# -gt 0 ]]; do
             KSU_OPTION=$(parse_yes_no "$2") || invalid_option "$1" "$2"
             shift 2
             ;;
+        --susfs|-s)
+            SUSFS_OPTION=$(parse_yes_no "$2") || invalid_option "$1" "$2"
+            shift 2
+            ;;
         --recovery|-r)
             RECOVERY_OPTION=$(parse_yes_no "$2") || invalid_option "$1" "$2"
             shift 2
@@ -194,7 +198,7 @@ echo "-----------------------------------------------"
 echo "Building kernel using "$KERNEL_DEFCONFIG""
 echo "Generating configuration file..."
 echo "-----------------------------------------------"
-if [[ "$MODEL" == "beyond2lte" && "$KSU_OPTION" == "y" ]]; then
+if [[ "$MODEL" == "beyond2lte" && "$KSU_OPTION" == "y" && "$SUSFS_OPTION" == "y" ]]; then
     make ${MAKE_ARGS} -j$CORES $KERNEL_DEFCONFIG || abort
     make ${MAKE_ARGS} -j$CORES $MODEL.config || abort
     make ${MAKE_ARGS} -j$CORES $KSU || abort

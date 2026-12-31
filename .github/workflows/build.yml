@@ -8,14 +8,11 @@ on:
         type: choice
         default: all
         options: [all, beyond0lte, beyond1lte, beyond2lte, beyondx, d1, d1xks, d2s, d2x, d2xks]
-      recovery:
-        description: Also build recovery images (artifact only, not released)
-        type: boolean
-        default: false
-      susfs:
-        description: Also build SUSFS + BakaSU kernels (artifact only unless added to publish)
-        type: boolean
-        default: false
+      variant:
+        description: Kernel variant to build (all = stock + ksu + susfs)
+        type: choice
+        default: all
+        options: [all, stock, ksu, susfs, recovery]
       susfs_repo:
         description: susfs4ksu git URL
         type: string
@@ -32,6 +29,9 @@ on:
       device_name:
         type: string
         required: true
+      variant:
+        type: string
+        default: ''
       recovery:
         type: boolean
         default: false
@@ -54,7 +54,7 @@ jobs:
     outputs:
       build_date: ${{ steps.date.outputs.build_date }}
       devices: ${{ inputs.device == 'all' && '["beyond0lte","beyond1lte","beyond2lte","beyondx","d1","d1xks","d2s","d2x","d2xks"]' || format('["{0}"]', inputs.device) }}
-      modes: ${{ inputs.recovery && (inputs.susfs && '["stock","ksu","susfs","recovery"]' || '["stock","ksu","recovery"]') || (inputs.susfs && '["stock","ksu","susfs"]' || '["stock","ksu"]') }}
+      modes: ${{ (inputs.variant == 'all' && '["stock","ksu","susfs"]') || (inputs.variant != '' && inputs.variant && format('["{0}"]', inputs.variant)) || inputs.recovery && (inputs.susfs && '["stock","ksu","susfs","recovery"]' || '["stock","ksu","recovery"]') || (inputs.susfs && '["stock","ksu","susfs"]' || '["stock","ksu"]') }}
     steps:
       - name: Choose a shared build date for every mode
         id: date
@@ -149,7 +149,8 @@ jobs:
         run: |
           start_time=$SECONDS
           case "$BUILD_MODE" in
-            ksu|susfs) args=(--ksu y) ;;
+            ksu) args=(--ksu y) ;;
+            susfs) args=(--ksu y --susfs y) ;;
             recovery) args=(--recovery y) ;;
             *) args=(--ksu n) ;;
           esac
@@ -233,7 +234,7 @@ jobs:
     name: Publish ${{ inputs.device_name || matrix.device }} (stock + ksu)
     needs: [prepare, build-kernel]
     # Publish the devices that built even if another one failed.
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && contains(needs.prepare.outputs.modes, '"stock"') && contains(needs.prepare.outputs.modes, '"ksu"') }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
