@@ -51,6 +51,12 @@ extern int path_pts(struct path *path);
 
 extern int user_path_at_empty(int, const char __user *, unsigned, struct path *, int *empty);
 
+#ifdef CONFIG_KSU_SUSFS
+struct filename;
+extern int filename_lookup(int, struct filename *, unsigned, struct path *,
+			   struct path *);
+#endif
+
 static inline int user_path_at(int dfd, const char __user *name, unsigned flags,
 		 struct path *path)
 {
